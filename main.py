@@ -1,14 +1,13 @@
-from services.notes import create_note, get_notes
+from services.notes import create_note, get_notes, complete_note, update_note
 from deps import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import Depends
 from init_db import engine, Base
 import os
 from fastapi import FastAPI, UploadFile, File
-from typing import Optional
 from services.StT import transcribe_audio
-from schemas import ConfirmRequest
-from command_parser import parse_command, extract_note_text
+from schemas import CompleteNoteRequest, GetNotesRequest, CreateNoteRequest, UpdateNoteRequest
+from command_parser import parse_command
 import uvicorn
 import shutil
 import uuid
@@ -54,51 +53,56 @@ async def upload_audio(file: UploadFile = File(...)):
             os.remove(file_path)
 
 
-@app.post("/voice/confirm")
-async def confirm_command(
-        data: ConfirmRequest,
-        db: AsyncSession = Depends(get_db)):
-    command = data.command
-    author = data.author
-    text = data.text
+@app.post("/notes/create")
+async def create_note_endpoint(
+    data: CreateNoteRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    note = await create_note(db, data.author, data.text)
 
-    if command == "create_note":
-        if not text:
-            return {"error": "Нет текста заметки"}
+    return {
+        "id": note.id,
+        "author": note.author,
+        "text": note.text,
+        "status": note.status
+    }
 
-        note_text = extract_note_text(text)
 
-        if not note_text:
-            return {"error": "Не удалось извлечь текст заметки"}
+@app.post("/notes/list")
+async def list_notes(
+    data: GetNotesRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    notes = await get_notes(db, data.author)
 
-        note = await create_note(db, author, note_text)
-
-        return {
-            "result": "Заметка создана",
-            "note": {
-                "id": note.id,
-                "author": note.author,
-                "text": note.text,
-                "status": note.status
-            }
+    return [
+        {
+            "id": n.id,
+            "text": n.text,
+            "status": n.status
         }
+        for n in notes
+    ]
 
-    elif command == "show_notes":
-        notes = await get_notes(db, author)
 
-        return {
-            "notes": [
-                {
-                    "id": n.id,
-                    "text": n.text,
-                    "status": n.status
-                }
-                for n in notes
-            ]
-        }
+@app.post("/notes/complete")
+async def complete_note_endpoint(
+    data: CompleteNoteRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    await complete_note(db, data.author, data.note_id)
 
-    return {"error": "Unknown command"}
+    return {"result": "Заметка отмечена выполненной"}
 
+
+@app.post("/notes/update")
+async def update_note_endpoint(
+    data: UpdateNoteRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    await update_note(db, data.author, data.note_id, data.new_text)
+
+    return {"result": "Заметка обновлена"}
 
 if __name__ == "__main__":
     uvicorn.run(

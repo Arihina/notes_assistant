@@ -17,12 +17,23 @@ async def get_notes(session, author: str):
     return result.scalars().all()
 
 
-async def complete_note(session, author: str, text: str):
+async def complete_note(session, author: str, note_id: int):
     stmt = (
         update(Note)
+        .where(Note.id == note_id)
         .where(Note.author == author)
-        .where(Note.text.contains(text))
         .values(status=True)
+    )
+    await session.execute(stmt)
+    await session.commit()
+
+
+async def update_note(session, author: str, note_id: int, new_text: str):
+    stmt = (
+        update(Note)
+        .where(Note.id == note_id)
+        .where(Note.author == author)
+        .values(text=new_text)
     )
     await session.execute(stmt)
     await session.commit()

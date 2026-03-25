@@ -13,6 +13,7 @@ class CommandEnum(str, Enum):
     create_note = "create_note"
     show_notes = "show_notes"
     complete_note = "complete_note"
+    update_note = "update_note"
 
 
 class CreateNoteRequest(BaseModel):
@@ -26,4 +27,10 @@ class GetNotesRequest(BaseModel):
 
 class CompleteNoteRequest(BaseModel):
     author: str
-    text: str
+    note_id: int
+
+
+class UpdateNoteRequest(BaseModel):
+    author: str
+    note_id: int
+    new_text: str

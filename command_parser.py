@@ -1,27 +1,36 @@
+from schemas import CommandEnum
 import re
 
 
 COMMANDS = {
-    "create_note": ["создай заметку", "добавь заметку"],
-    "show_notes": ["покажи заметки", "список заметок"]
+    CommandEnum.create_note: {
+        "phrases": ["создай заметку", "добавь заметку", "запиши"],
+    },
+    CommandEnum.show_notes: {
+        "phrases": ["покажи заметки", "список заметок"],
+    },
+    CommandEnum.complete_note: {
+        "phrases": ["заверши заметку", "отметь выполненной", "сделано"],
+    },
+    CommandEnum.update_note: {
+        "phrases": ["обнови заметку", "измени заметку"],
+    }
 }
 
 
 def parse_command(text: str):
     text_lower = text.lower()
 
-    for command, phrases in COMMANDS.items():
-        for phrase in phrases:
+    for command, data in COMMANDS.items():
+        for phrase in data["phrases"]:
             if phrase in text_lower:
                 return {
                     "command": command,
-                    "confidence": "high",
                     "original_text": text
                 }
 
     return {
         "command": None,
-        "confidence": "low",
         "original_text": text
     }
 
